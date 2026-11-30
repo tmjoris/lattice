@@ -1,0 +1,100 @@
+:root {
+  --bg: #f6f7f5;
+  --panel: #ffffff;
+  --ink: #1d2420;
+  --muted: #66706a;
+  --line: #dde2de;
+  --accent: #1f6f4a;
+  --grass: #2b6343;
+  --home: #f2c94c;
+  --away: #7cc4ff;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; }
+
+.layout { display: grid; grid-template-columns: 320px 1fr; min-height: 100vh; }
+
+.sidebar {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 20px 16px;
+  overflow-y: auto;
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+}
+.sidebar h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.02em; }
+.tagline { margin: 4px 0 18px; color: var(--muted); font-size: 0.9rem; }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.field select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
+.field.inline { flex-direction: row; align-items: center; gap: 10px; }
+
+.match-list { list-style: none; margin: 16px 0 8px; padding: 0; }
+.match-list button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+.match-list button:hover { background: var(--bg); }
+.match-list button.selected { background: #e3efe8; color: var(--accent); }
+.date { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.more { width: 100%; padding: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; }
+
+main { padding: 24px 32px; min-width: 0; }
+.empty { color: var(--muted); margin-top: 40vh; text-align: center; }
+.error { background: #fdecea; color: #8a1c13; padding: 10px 14px; border-radius: 6px; }
+
+.match-header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.match-header h2 { margin: 0; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+
+.controls { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+.toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.toggle button { border: 0; background: var(--panel); padding: 8px 14px; }
+.toggle button + button { border-left: 1px solid var(--line); }
+.toggle button.selected { background: var(--accent); color: #fff; }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; }
+figure { margin: 0; }
+figcaption { color: var(--muted); font-size: 0.82rem; margin-top: 6px; line-height: 1.4; }
+.placeholder { aspect-ratio: 126 / 86; background: var(--grass); border-radius: 8px; opacity: 0.6; }
+
+.pitch { width: 100%; display: block; border-radius: 8px; }
+.pitch-grass { fill: var(--grass); }
+.pitch-lines { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.35; }
+.pitch-lines .spot { fill: rgba(255, 255, 255, 0.55); }
+
+.network-edges line { stroke: #ffffff; stroke-linecap: round; }
+.network-nodes circle { fill: var(--home); stroke: #1d2420; stroke-width: 0.3; }
+.network-nodes text { fill: #ffffff; font-size: 2.3px; text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, 0.45); stroke-width: 0.5px; }
+
+.shot { fill-opacity: 0; stroke-width: 0.45; }
+.shot.home { stroke: var(--home); }
+.shot.away { stroke: var(--away); }
+.shot.home.goal { fill: var(--home); fill-opacity: 0.9; }
+.shot.away.goal { fill: var(--away); fill-opacity: 0.9; }
+
+h3 { margin: 28px 0 10px; }
+.players { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 8px; overflow: hidden; font-size: 0.9rem; }
+.players th, .players td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.players th:first-child, .players td:first-child { text-align: left; }
+.players th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: 45vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 16px; }
+  .charts { grid-template-columns: 1fr; }
+}
