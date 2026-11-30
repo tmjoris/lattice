@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lattice
+      POSTGRES_PASSWORD: lattice
+      POSTGRES_DB: lattice
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - lattice-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lattice -d lattice"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./api
+    environment:
+      ConnectionStrings__Lattice: "Host=db;Port=5432;Database=lattice;Username=lattice;Password=lattice"
+    ports:
+      - "5080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Run on demand: docker compose run --rm pipeline load --competition 37 --season 90 --limit 20
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    profiles: ["tools"]
+    environment:
+      LATTICE_DSN: "postgresql://lattice:lattice@db:5432/lattice"
+      LATTICE_SCHEMA: /app/db/schema.sql
+      LATTICE_CACHE: /cache
+    volumes:
+      - pipeline-cache:/cache
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  lattice-data:
+  pipeline-cache:
