@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Lattice.Api.Tests/Lattice.Api.Tests.csproj" />
+  <Project Path="Lattice.Api/Lattice.Api.csproj" />
+</Solution>
