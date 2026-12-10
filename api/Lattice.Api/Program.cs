@@ -15,11 +15,13 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddLatticeCaching();
+builder.Services.AddLatticeRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseRateLimiter();
 app.UseOutputCache();
 
 app.MapOpenApi();               // OpenAPI document at /openapi/v1.json
