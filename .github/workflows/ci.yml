@@ -61,3 +61,10 @@ jobs:
           dotnet run --project api/Lattice.Api --urls http://localhost:5080 &
           for i in $(seq 1 60); do curl -sf http://localhost:5080/health && break; sleep 1; done
           curl -sf "http://localhost:5080/api/matches?competitionId=37&seasonId=90" | grep -q '"totalCount":10'
+          # Season totals are summed by PostgreSQL in one GROUP BY, so check the SQL really runs there.
+          match=$(curl -sf "http://localhost:5080/api/matches?pageSize=1" | jq '.items[0].matchId')
+          player=$(curl -sf "http://localhost:5080/api/matches/$match/players" | jq '.[0].playerId')
+          curl -sf "http://localhost:5080/api/players/$player/season-stats?competitionId=37&seasonId=90" | jq -e '.matches >= 1'
+          # A repeated read comes from the output cache, which adds an Age header.
+          curl -sfD - -o /dev/null "http://localhost:5080/api/matches/$match/shots" > /dev/null
+          curl -sfD - -o /dev/null "http://localhost:5080/api/matches/$match/shots" | grep -qi '^age:'

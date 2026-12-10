@@ -160,17 +160,30 @@ public static class LatticeEndpoints
         if (competitionId is not null) query = query.Where(s => s.Match.CompetitionId == competitionId);
         if (seasonId is not null) query = query.Where(s => s.Match.SeasonId == seasonId);
 
-        // At most a few dozen rows per player per season, so summing in memory is fine.
-        var rows = await query.ToListAsync(ct);
+        // One round trip: the database sums the rows and returns a single line,
+        // rather than shipping every match row here to be added up.
+        var totals = await query
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Matches = g.Count(),
+                Attempted = g.Sum(r => r.PassesAttempted),
+                Completed = g.Sum(r => r.PassesCompleted),
+                Progressive = g.Sum(r => r.ProgressivePasses),
+                Shots = g.Sum(r => r.Shots),
+                Goals = g.Sum(r => r.Goals),
+                Xg = g.Sum(r => r.Xg),
+            })
+            .SingleOrDefaultAsync(ct);
 
-        int attempted = rows.Sum(r => r.PassesAttempted), completed = rows.Sum(r => r.PassesCompleted);
-        int goals = rows.Sum(r => r.Goals);
-        double xg = rows.Sum(r => r.Xg);
+        int matches = totals?.Matches ?? 0, attempted = totals?.Attempted ?? 0, completed = totals?.Completed ?? 0;
+        int goals = totals?.Goals ?? 0;
+        double xg = totals?.Xg ?? 0;
 
         return TypedResults.Ok(new PlayerSeasonStatsDto(
-            player.PlayerId, player.PlayerName, rows.Count,
+            player.PlayerId, player.PlayerName, matches,
             attempted, completed, Rates.Percent(completed, attempted),
-            rows.Sum(r => r.ProgressivePasses), rows.Sum(r => r.Shots), goals,
+            totals?.Progressive ?? 0, totals?.Shots ?? 0, goals,
             Rates.Round(xg), Rates.Round(goals - xg)));
     }
 }
