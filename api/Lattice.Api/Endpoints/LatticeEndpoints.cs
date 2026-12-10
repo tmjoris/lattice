@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Lattice.Api.Contracts;
 using Lattice.Api.Data;
+using Lattice.Api.Infrastructure;
 using Lattice.Api.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,8 @@ public static class LatticeEndpoints
 
     public static IEndpointRouteBuilder MapLatticeEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("/api");
+        // Every read below is cached; see Caching.AddLatticeCaching.
+        var api = app.MapGroup("/api").CacheOutput(Caching.MatchDataPolicy);
 
         api.MapGet("/competitions", GetCompetitions).WithTags("Competitions");
 

@@ -1,5 +1,6 @@
 using Lattice.Api.Data;
 using Lattice.Api.Endpoints;
+using Lattice.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,11 +14,13 @@ builder.Services.AddDbContext<LatticeDbContext>(options => options
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddLatticeCaching();
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseOutputCache();
 
 app.MapOpenApi();               // OpenAPI document at /openapi/v1.json
 app.MapHealthChecks("/health");
