@@ -1,0 +1,39 @@
+name: README screenshots
+
+# Runs the test suites in a real xterm on a virtual display and captures the
+# window, so the README shows actual output rather than a mock-up.
+on:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xterm x11-apps imagemagick fonts-dejavu-core
+      - run: pip install -e "./pipeline[dev]"
+      - run: dotnet build api/Lattice.slnx
+      - run: npm ci
+        working-directory: web
+      - name: Run the suites in xterm and capture the window
+        run: |
+          Xvfb :99 -screen 0 1800x1200x24 &
+          export DISPLAY=:99
+          sleep 2
+          xterm -T lattice-tests -geometry 132x44+0+0 -fa 'DejaVu Sans Mono' -fs 11 \
+            -bg '#0f172a' -fg '#e2e8f0' -bc -b 16 -e scripts/tests-for-screenshot.sh &
+          for i in $(seq 1 180); do [ -f /tmp/tests-done ] && break; sleep 1; done
+          sleep 2
+          mkdir -p shots
+          xwd -name lattice-tests -silent > shots/tests.xwd
+          convert shots/tests.xwd shots/08-tests.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/08-tests.png
