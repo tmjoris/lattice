@@ -61,7 +61,8 @@ picture. The layout stacks into one column on a phone.
 ```
 StatsBomb JSON ──► [Python] pipeline ──► PostgreSQL ◄── [C#] ASP.NET Core API ◄── [React] pitch views
                    parse, metrics,                      read-only, EF Core,        pass network,
-                   self-check                           validation, paging         shot map, table
+                   self-check                           validation, paging,        shot map, table
+                                                        caching, rate limits
 ```
 
 ## Why it is split this way
@@ -105,24 +106,27 @@ cd web && npm install && npm run dev          # UI on http://localhost:5173
 | `GET /api/players/{id}/season-stats?competitionId=&seasonId=` | Season totals, including goals minus xG |
 | `GET /openapi/v1.json`, `GET /health` | OpenAPI document, health check |
 
-Bad input returns `400` with RFC 7807 problem details; unknown ids return `404`.
+Bad input returns `400` with RFC 7807 problem details; unknown ids return `404`. More than 120 requests a minute
+from one client returns `429` with `Retry-After`, in the same problem-details shape.
 
 ## How I checked it works
 
-15 focused tests in total. Each one checks a rule that would be easy to get wrong.
+18 focused tests in total. Each one checks a rule that would be easy to get wrong.
 
 - **Python, 7 tests (pytest).** Tiny hand-made inputs where the answer is obvious. For example, a pass from 60 m to
   45 m from goal is exactly 25% closer, so it counts as progressive; a pass to 45.1 m doesn't.
 - **Reconciling against real results.** Every loaded match is checked: goals counted from events must equal the
   official score. The pipeline exits non-zero if not, and CI runs it on real data.
-- **C#, 6 tests (xUnit).** The pass network rules, plus integration tests that start the real API in memory
-  (`WebApplicationFactory`) against a seeded database: listing and paging, 400s for bad input, 404s, season totals.
+- **C#, 9 tests (xUnit).** The pass network rules, plus integration tests that start the real API in memory
+  (`WebApplicationFactory`) against a seeded database: listing and paging, 400s for bad input, 404s, season totals,
+  a repeated read coming from the cache, and the 429 once a client passes its limit.
 - **React, 2 tests (Vitest).** Pitch maths: mirroring away shots, node scaling, name shortening.
 - **Manual end-to-end check** against PostgreSQL. Example: Man City 4–0 Birmingham returns 27 shots and 4 goals.
 
-![All 15 tests passing: 7 pytest, 6 xUnit, 2 Vitest](docs/screenshots/08-tests.png)
+![All 18 tests passing: 7 pytest, 9 xUnit, 2 Vitest](docs/screenshots/08-tests.png)
 - **CI** (`.github/workflows/ci.yml`) runs all of the above on every push, plus a job that loads real matches
-  into a Postgres service container and queries the API.
+  into a Postgres service container and queries the API, including season totals (so the SQL `GROUP BY` really
+  runs on PostgreSQL) and a second identical request that must come back from the cache.
 
 ### A bug the self-check caught
 
@@ -140,11 +144,21 @@ test for it (`test_score_check_catches_a_missing_own_goal`), and all 131 matches
 - **Loading is idempotent:** each match is replaced inside one transaction, so re-running is safe and a crash never
   leaves half a match.
 - **Read-only API:** EF Core with change tracking switched off, and DTOs kept separate from the database entities.
+- **Cached responses:** match data never changes once loaded, so every `/api` response is kept in ASP.NET Core's
+  output cache for ten minutes, keyed by path and query string. A pass network for a popular match is worked out
+  once, not once per viewer. Everything cached carries one tag, so a reload can clear it all in one call.
+- **Totals summed in the database:** season stats are one `GROUP BY` query returning a single row, not every match
+  row fetched and added up in C#.
+- **Rate limiting:** ASP.NET Core's built-in limiter, a fixed window of 120 requests a minute per client address,
+  configurable under `RateLimiting:PermitPerMinute`. Health checks are exempt, since they come from the platform.
+  The counters live in the process, which is right for one instance; several instances would each allow the full
+  rate, and a shared store such as Redis would be the fix.
 
 ## What I'd do next
 
 - Pass networks up to the first substitution only, plus a time-range filter.
-- Integration tests against real PostgreSQL with Testcontainers, since the in-memory provider can hide SQL translation issues.
+- Integration tests against real PostgreSQL with Testcontainers, since the in-memory provider can hide SQL translation
+  issues. CI's end-to-end job covers the queries that matter most today.
 - Pass completion by pitch zone, and xG timelines.
 - Pin NuGet versions exactly; they currently float within `10.0.*`.
 

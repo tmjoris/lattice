@@ -4,6 +4,8 @@ name: README screenshots
 # window, so the README shows actual output rather than a mock-up.
 on:
   workflow_dispatch:
+  push:
+    paths: [".github/workflows/screenshots.yml", "scripts/tests-for-screenshot.sh"]
 
 jobs:
   tests:
